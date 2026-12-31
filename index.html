@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BATMAN: SHADOWS OF GOTHAM — 3D Open-World Action-Adventure</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 32'%3E%3Cpath d='M32 3l2 4 2-5 3 7c8-4 17-3 24-1-5 6-5 11-3 15-8-5-13-3-17 1-4-4-8-2-11 5-3-7-7-9-11-5-4-4-9-6-17-1 2-4 2-9-3-15 7-2 16-3 24 1l3-7 2 5 2-4z' fill='%2358d5ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Cinematic Letterbox Bars -->
+  <div class="letterbox top"></div>
+  <div class="letterbox bottom"></div>
+
+  <!-- Detective Vision Tactical Overlay -->
+  <div id="detective-overlay">
+    <div id="detective-badge">DETECTIVE VISION // THERMAL &amp; CONDUIT SCAN ACTIVE</div>
+  </div>
+
+  <!-- Damage Flash & Directional Damage Arc -->
+  <div id="damage-flash"></div>
+  <div id="damage-arc"></div>
+
+  <!-- Photo Mode HUD Bar ([O] Key) -->
+  <div id="photo-mode-bar">
+    <b>PHOTO MODE // TIME FROZEN</b> — [WASD] FLY &nbsp;|&nbsp; [Q / E] DOWN / UP &nbsp;|&nbsp; [SCROLL] ZOOM FOV &nbsp;|&nbsp; [F9] SAVE PNG &nbsp;|&nbsp; [O] EXIT
+  </div>
+
+  <!-- Cinematic Slow-Mo Boss Intro Title Card -->
+  <div id="boss-intro-card">
+    <div id="boss-intro-sub">APEX WORLD BOSS</div>
+    <div id="boss-intro-title">DOOMSDAY</div>
+  </div>
+
+  <!-- First-Person Fighter / Batmobile Cockpit HUD ([F1] Key) -->
+  <div id="cockpit-hud">
+    <div id="cockpit-horizon"></div>
+    <div class="cockpit-reticle"></div>
+    <div id="cockpit-readout">FLYING FOX COCKPIT // ARMED</div>
+  </div>
+
+  <!-- Dynamic World-Projected Markers (Grapple Reticle, Counter Bolts, Objectives) -->
+  <div id="markers-layer">
+    <div id="grapple-reticle" class="grapple-reticle">
+      <div class="grapple-diamond"></div>
+      <div id="grapple-tag" class="grapple-tag">[F] GRAPPLE</div>
+    </div>
+  </div>
+
+  <!-- Subtle Aim Crosshair -->
+  <div id="crosshair"></div>
+
+  <!-- Checkpoint / System Notification Toast -->
+  <div id="banner-toast">CHECKPOINT REACHED</div>
+
+  <!-- Cinematic Title Overlay over Live 3D Wayne Tower Thunderstorm -->
+  <section id="title-screen">
+    <div class="title-header">
+      <span>WAYNE-TECH REAL-TIME 3D ENGINE // WEBGL2 PBR</span>
+      <span class="title-badge">OPEN-WORLD BUILD v1.0</span>
+    </div>
+
+    <div class="title-hero">
+      <svg class="bat-emblem-svg" viewBox="0 0 240 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M120 12L127 24L133 8L142 29C170 15 204 18 236 26C216 44 218 62 224 72C195 57 176 62 162 76C146 62 132 68 120 90C108 68 94 62 78 76C64 62 45 57 16 72C22 62 24 44 4 26C36 18 70 15 98 29L107 8L113 24L120 12Z" fill="#EBF4FF" fill-opacity="0.94"/>
+      </svg>
+      <div class="title-super">OPEN-WORLD ACTION-ADVENTURE</div>
+      <h1 class="title-main">BATMAN</h1>
+      <div class="title-sub">SHADOWS OF GOTHAM</div>
+      <p class="title-desc">
+        Perch atop Wayne Tower during a violent Gotham thunderstorm. Glide across gothic skyscrapers with real-time cloth cape physics, grapple through neon-lit streets, infiltrate Black Mask’s dockside compound, and unleash Freeflow combat &amp; Detective Vision.
+      </p>
+      <div class="title-actions">
+        <button id="btn-play" class="btn-primary">PLAY MISSION</button>
+        <button id="btn-controls-title" class="btn-secondary">CONTROLS &amp; SETTINGS</button>
+      </div>
+      <div id="loading-status">INITIALIZING GOTHAM CITY...</div>
+    </div>
+
+    <div class="title-footer">
+      <div class="feature-pills">
+        <span class="feature-pill">VERLET CLOTH CAPE</span>
+        <span class="feature-pill">PBR &amp; EMISSIVE GOTHAM</span>
+        <span class="feature-pill">VOLUMETRIC FOG &amp; RAIN</span>
+        <span class="feature-pill">FREEFLOW COMBAT &amp; STEALTH</span>
+        <span class="feature-pill">DETECTIVE VISION</span>
+        <span class="feature-pill">DYNAMIC DAY-NIGHT</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main In-Game HUD -->
+  <div id="hud">
+    <!-- Top Compass Strip -->
+    <div id="compass-bar">
+      <div id="compass-strip"></div>
+      <div id="compass-center-caret"></div>
+    </div>
+
+    <!-- Epic Super-Villain Boss Health Bar (Black Adam) -->
+    <div id="boss-bar-wrap">
+      <div id="boss-bar-name">BLACK ADAM // CHAMPION OF KAHNDAQ</div>
+      <div class="boss-bar-track">
+        <div id="boss-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Top-Left Mission Objective Panel -->
+    <div id="mission-panel">
+      <div class="mission-kicker">
+        <span>ACTIVE MISSION</span>
+        <span>[H] MENU</span>
+      </div>
+      <div id="mission-title">DESCENT FROM WAYNE TOWER</div>
+      <div id="mission-desc">Leap from Wayne Tower and glide toward Crime Alley.</div>
+      <div id="mission-progress">STAGE 1 / 5</div>
+    </div>
+
+    <!-- Top-Right Tactical Minimap & Telemetry -->
+    <div id="top-right-panel">
+      <div id="minimap-wrap">
+        <canvas id="minimap-canvas" width="158" height="158"></canvas>
+        <div id="district-label">Wayne Tower</div>
+      </div>
+      <div id="telemetry-box">
+        <span>ALT <b id="hud-alt">68m</b></span>
+        <span>TIME <b id="hud-time">23:58</b></span>
+        <span>XP <b id="hud-xp" style="color:#ffd46b">350</b></span>
+        <span>? <b id="hud-riddler" style="color:#28ff72">0/20</b></span>
+        <span>FPS <b id="hud-fps">60</b></span>
+      </div>
+      <div id="hotkey-drawer">
+        <div class="hk-head">QUICK CONTROLS <span>[F2] HIDE</span></div>
+        <div><b>[B / N / G]</b> Switch 16 Heroes &amp; Villains</div>
+        <div><b>[Q / 1 / 2]</b> 3 Superpowers · <b>[3]</b> Finisher</div>
+        <div><b>[K]</b> BvS Batmobile · <b>[Y]</b> Flying Fox Jet</div>
+        <div><b>[F1]</b> First-Person Cockpit · <b>[E]</b> Pier Boat</div>
+        <div><b>[U]</b> Ally Backup · <b>[I]</b> All-Out Hero War</div>
+        <div><b>[4 / 5]</b> Sky &amp; Beach Races · <b>[6]</b> XP Bench</div>
+        <div><b>[7]</b> Drone Wave · <b>[8]</b> Sandbox Director</div>
+        <div><b>[Z]</b> Weather · <b>[Tab]</b> Map · <b>[O]</b> Photo Mode</div>
+      </div>
+    </div>
+
+    <!-- Left-Center Combat Combo Streak & Arkham Rank -->
+    <div id="combo-display">
+      <div id="combo-count">0x</div>
+      <div id="combo-rank"></div>
+      <div id="combo-label">FREEFLOW COMBO</div>
+    </div>
+
+    <!-- Bottom-Left Active Hero Armor / Vitals / Super-Meter -->
+    <div id="vitals-panel">
+      <div class="vitals-row">
+        <span id="vitals-hero-name" class="vitals-label">ARMORED BATMAN</span>
+        <span id="state-label">READY</span>
+      </div>
+      <div class="bar-track">
+        <div id="health-fill"></div>
+      </div>
+      <div class="vitals-row" style="margin-bottom:3px;margin-top:4px;">
+        <span class="vitals-label" style="font-size:10px;color:#ffd46b;">SUPER FINISHER [3]</span>
+        <span id="super-val" style="font-family:var(--font-mono);font-size:10px;color:#ffd46b;">0%</span>
+      </div>
+      <div class="bar-track" style="height:5px;margin-bottom:7px;">
+        <div id="super-fill"></div>
+      </div>
+      <div class="sub-vitals">
+        <span id="health-val">100%</span>
+        <span id="speed-label">SPD 0.0 m/s</span>
+        <span id="stealth-label">STATUS: UNSEEN</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Radio Comms & Context Action Prompt -->
+    <div id="context-prompt"></div>
+    <div id="comms-box">
+      <div id="comms-speaker">ALFRED PENNYWORTH // BATCAVE COMMS</div>
+      <div id="comms-text"></div>
+    </div>
+
+    <!-- Bottom-Right Multi-Power Super Ability & Gadget Bar -->
+    <div id="gadgets-panel">
+      <div id="slot-power-0" class="gadget-slot active">
+        <div class="gadget-key">[Q]</div>
+        <div id="slot-power-name-0" class="gadget-name">Triple Batarang</div>
+      </div>
+      <div id="slot-power-1" class="gadget-slot active">
+        <div class="gadget-key">[1]</div>
+        <div id="slot-power-name-1" class="gadget-name">Explosive Gel</div>
+      </div>
+      <div id="slot-power-2" class="gadget-slot ult-slot active">
+        <div class="gadget-key">[2] ULT</div>
+        <div id="slot-power-name-2" class="gadget-name">Bat-Swarm Storm</div>
+      </div>
+      <div id="slot-grapple" class="gadget-slot">
+        <div class="gadget-key">[F]</div>
+        <div class="gadget-name">Grapple</div>
+      </div>
+      <div id="slot-detective" class="gadget-slot">
+        <div class="gadget-key">[V]</div>
+        <div class="gadget-name">Detective</div>
+      </div>
+      <div class="gadget-slot">
+        <div class="gadget-key">[B / N]</div>
+        <div class="gadget-name">Switch Hero</div>
+      </div>
+    </div>
+
+    <div id="pointer-hint">[K] BATMOBILE · [Y] FLYING FOX · [F1] COCKPIT · [6] XP · [8] SANDBOX · [I] HERO WAR · [TAB] MAP · [F2] KEYS</div>
+  </div>
+
+  <!-- Pause / Controls & Graphics Settings Modal -->
+  <div id="pause-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 class="modal-title">BATCOMPUTER // CONTROLS &amp; SYSTEMS</h2>
+      <div class="controls-grid">
+        <div class="control-item"><span>Move / Steer Glide</span><span class="control-key">W A S D</span></div>
+        <div class="control-item"><span>Sprint / Dive Bomb</span><span class="control-key">SHIFT</span></div>
+        <div class="control-item"><span>Jump / Glide / Climb</span><span class="control-key">SPACE</span></div>
+        <div class="control-item"><span>Grapple Vantage Point</span><span class="control-key">F</span></div>
+        <div class="control-item"><span>Freeflow Strike</span><span class="control-key">LEFT CLICK</span></div>
+        <div class="control-item"><span>Counterattack</span><span class="control-key">RMB / R</span></div>
+        <div class="control-item"><span>3 Super Abilities</span><span class="control-key">Q / 1 / 2</span></div>
+        <div class="control-item"><span>Detective Vision</span><span class="control-key">V</span></div>
+        <div class="control-item"><span>Stealth Crouch</span><span class="control-key">C / CTRL</span></div>
+        <div class="control-item"><span>Takedown / Interact</span><span class="control-key">E</span></div>
+        <div class="control-item"><span>Combat Dodge Roll</span><span class="control-key">ALT / X</span></div>
+        <div class="control-item"><span>Switch Character / Next</span><span class="control-key">B / N / G</span></div>
+        <div class="control-item"><span>Summon / Enter Batmobile</span><span class="control-key">K</span></div>
+        <div class="control-item"><span>Summon / Pilot Flying Fox Jet</span><span class="control-key">Y</span></div>
+        <div class="control-item"><span>First-Person Cockpit HUD</span><span class="control-key">F1</span></div>
+        <div class="control-item"><span>Sky-Ring / Batmobile Races</span><span class="control-key">4 / 5</span></div>
+        <div class="control-item"><span>Wayne-Tech XP Upgrades</span><span class="control-key">6</span></div>
+        <div class="control-item"><span>Summon Aerial Drone Wave</span><span class="control-key">7</span></div>
+        <div class="control-item"><span>Board Pier Boat / Batcave</span><span class="control-key">E</span></div>
+        <div class="control-item"><span>All-Out Superhero War</span><span class="control-key">I</span></div>
+        <div class="control-item"><span>Super-Meter Finisher</span><span class="control-key">3</span></div>
+        <div class="control-item"><span>Weather Presets (Sunset/Snow)</span><span class="control-key">Z</span></div>
+        <div class="control-item"><span>Interactive World Map</span><span class="control-key">TAB</span></div>
+        <div class="control-item"><span>Call League Ally Backup</span><span class="control-key">U</span></div>
+        <div class="control-item"><span>GCPD Crime Dispatch</span><span class="control-key">J</span></div>
+        <div class="control-item"><span>Photo Mode (Freeze Cam)</span><span class="control-key">O / F9</span></div>
+        <div class="control-item"><span>Cycle Time / Skyline Cam</span><span class="control-key">T / P</span></div>
+      </div>
+
+      <div class="settings-row">
+        <label for="sel-quality">Rendering Quality</label>
+        <select id="sel-quality">
+          <option value="ultra">Ultra (Full DPR &amp; 2K Shadows)</option>
+          <option value="high" selected>High (Recommended)</option>
+          <option value="medium">Medium (Performance)</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <label for="rng-rain">Storm &amp; Rain Intensity</label>
+        <input id="rng-rain" type="range" min="0" max="1" step="0.05" value="0.92" />
+      </div>
+      <div class="settings-row">
+        <label for="rng-time">Gotham Time of Day</label>
+        <input id="rng-time" type="range" min="0" max="1" step="0.01" value="0.02" />
+      </div>
+      <div class="settings-row">
+        <label for="rng-volume">Master Audio Volume</label>
+        <input id="rng-volume" type="range" min="0" max="1" step="0.05" value="0.72" />
+      </div>
+
+      <h3 class="roster-heading">JUSTICE LEAGUE &amp; BOSS TELEMETRY // FAST DEPLOY</h3>
+      <div id="dc-roster-grid" class="roster-grid"></div>
+
+      <div class="modal-footer">
+        <button id="btn-respawn" class="btn-secondary">RETURN TO WAYNE TOWER</button>
+        <button id="btn-resume" class="btn-primary">RESUME GOTHAM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live 16-Character Heroes & Super-Villains Switcher Modal ([B] Key) -->
+  <div id="hero-switch-modal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(860px, 95vw)">
+      <h2 class="modal-title">HEROES &amp; SUPER-VILLAINS // SWITCH PLAYABLE CHARACTER</h2>
+      <p style="color:#9eb5cc;font-size:13px;margin-bottom:14px;">
+        Select any of the 16 heroes or super-villains (including Henry Cavill Superman, Doomsday, Doctor Doom &amp; Black Adam) to take immediate control with 3 distinct signature powers on <b>[Q]</b>, <b>[1]</b>, and <b>[2] ULT</b>. Press <b>[N]</b> anytime to quick-cycle, or <b>[G]</b> near an ally to tag-team!
+      </p>
+      <div id="hero-switch-grid" class="hero-switch-grid"></div>
+      <div class="modal-footer">
+        <button id="btn-close-switcher" class="btn-primary">CLOSE [B]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Full-Screen Gotham + Beach + Ocean Tactical Map ([Tab]) -->
+  <div id="world-map-modal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(760px, 95vw)">
+      <h2 class="modal-title">BATCOMPUTER // INTERACTIVE GOTHAM &amp; OCEAN MAP</h2>
+      <p id="world-map-coords" style="color:#78d8ff;font-family:var(--font-mono);font-size:12px;margin-bottom:8px;">
+        CLICK ANYWHERE TO PLACE GPS WAYPOINT · DOUBLE-CLICK ANYWHERE TO FAST TRAVEL!
+      </p>
+      <canvas id="world-map-canvas" width="680" height="460" style="width:100%;height:auto;border:1px solid rgba(88,213,255,0.45);cursor:crosshair;display:block;border-radius:3px;"></canvas>
+      <div id="world-map-stats" style="font-family:var(--font-mono);font-size:11px;color:#ffd46b;margin-top:10px;text-align:center;"></div>
+      <div class="modal-footer">
+        <button id="btn-map-fast-travel" class="btn-secondary">FAST TRAVEL TO WAYPOINT</button>
+        <button id="btn-close-map" class="btn-primary">CLOSE MAP [TAB]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-Time Gotham Sandbox Director Modal ([8] Key) -->
+  <div id="sandbox-modal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(760px, 95vw)">
+      <h2 class="modal-title">GOTHAM SANDBOX DIRECTOR // LIVE WORLD CONTROLS</h2>
+      <div class="sandbox-grid">
+        <button id="sb-low-grav" class="btn-secondary">LOW-GRAVITY MOON MODE: OFF</button>
+        <button id="sb-god-mode" class="btn-secondary">INFINITE POWER GOD MODE: OFF</button>
+        <button id="sb-matrix" class="btn-secondary">MATRIX SLOW-MO (0.35x): OFF</button>
+        <button id="sb-voice" class="btn-secondary">BATCOMPUTER VOICE SYNTH: ON</button>
+        <button id="sb-spawn-drones" class="btn-secondary">SPAWN 6 AERIAL DRONES</button>
+        <button id="sb-hero-war" class="btn-secondary">TOGGLE ALL-OUT HERO WAR</button>
+        <button id="sb-respawn-bosses" class="btn-secondary">RESPAWN ALL 4 WORLD BOSSES</button>
+        <button id="sb-grant-xp" class="btn-secondary">+500 WAYNE-TECH XP GRANT</button>
+      </div>
+      <div class="sandbox-weather-row">
+        <button id="sb-weather-storm" class="btn-secondary">⚡ STORM</button>
+        <button id="sb-weather-sunset" class="btn-secondary">🌅 BEACH SUNSET</button>
+        <button id="sb-weather-blizzard" class="btn-secondary">❄️ BLIZZARD</button>
+        <button id="sb-weather-bloodmoon" class="btn-secondary">🩸 BLOOD MOON</button>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-close-sandbox" class="btn-primary">CLOSE DIRECTOR [8]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wayne-Tech Batcave XP Upgrade Bench Modal ([6] Key) -->
+  <div id="upgrade-modal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(760px, 95vw)">
+      <h2 class="modal-title">WAYNE-TECH LAB // HERO &amp; VEHICLE XP UPGRADES</h2>
+      <div id="upgrade-xp-val" style="font-family:var(--font-mono);font-size:15px;color:#ffd46b;margin-bottom:14px;letter-spacing:2px;">0 GOTHAM XP</div>
+      <div id="upgrade-grid" class="upgrade-grid"></div>
+      <div class="modal-footer">
+        <button id="btn-close-upgrades" class="btn-primary">CLOSE [6]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete Cinematic Modal -->
+  <div id="mission-complete-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 class="modal-title">MISSION COMPLETE // SHADOWS OVER GOTHAM</h2>
+      <p style="color:#c4d4e6; line-height:1.65; margin-bottom:20px;">
+        Black Mask’s Crime Alley relay has been traced, his dockside security grid dismantled, the Armored Enforcer neutralized, and the encrypted Wayne-Tech manifests uploaded to the Batcave. Gotham City remains open for free-roam patrol across Wayne Tower, GCPD Precinct 4, Ace Chemicals, and the Underground Tunnels.
+      </p>
+      <div class="modal-footer">
+        <button id="btn-replay-mission" class="btn-secondary">REPLAY MISSION</button>
+        <button id="btn-continue-roam" class="btn-primary">CONTINUE FREE ROAM</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

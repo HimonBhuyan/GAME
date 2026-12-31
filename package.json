@@ -1,0 +1,15 @@
+{
+  "name": "batman-shadows-of-gotham",
+  "version": "1.0.0",
+  "description": "BATMAN: SHADOWS OF GOTHAM - 3D Open-World Action-Adventure Game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}
